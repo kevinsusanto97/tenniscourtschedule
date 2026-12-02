@@ -4,26 +4,39 @@ A mobile-friendly page that shows which tennis court hours are free, by day and 
 
 ## Update the schedule
 
-1. Open `/admin` on the site, paste the new schedule and check it. Problems (typos, wrong day names) are listed there. **Preview on site** shows how it will look.
-2. Tap **Copy text**, then **Open schedule.txt on GitHub**.
-3. In the GitHub editor, select everything, paste and tap **Commit changes**. Vercel redeploys in about a minute.
+1. Open `/admin` on the site and paste the new schedule. Problems (typos, impossible dates, a day name that doesn't match its date) are listed there. **Preview on site** shows how it will look.
+2. Enter the committee PIN and tap **Save & publish**. The page commits `docs/schedule.txt` to GitHub and Vercel redeploys in about a minute; the page tells you when it's live.
+
+If publishing isn't set up, the admin page falls back to editing `schedule.txt` on GitHub.
 
 Format of `docs/schedule.txt`:
 
 ```
-SENIN, 16 NOVEMBER 2026
+30 November 2026
 06:00 - 07:00
 07:00 - 08:00
+SELASA, 1 DESEMBER 2026
+10:00 - 11:00
 ```
 
-Listed hours show as **free**; hours not listed show as booked. Indonesian or English day and month names both work.
+A day line can be just a date (`30 November 2026`, `30 Nov`, `30/11/2026`); the day name is filled in from the date. Publishing rewrites the file in one consistent format. Listed hours show as **free**; hours not listed show as booked. Indonesian or English day and month names both work.
+
+### Publishing setup (once)
+
+In Vercel → project **Settings → Environment Variables** (Production), add:
+
+- `ADMIN_PIN`: the PIN the committee types on `/admin`
+- `GITHUB_TOKEN`: a GitHub fine-grained token with access to only this repository and the permission **Contents: Read and write**
+
+Then redeploy. Renew the token before it expires; the admin page says so if GitHub refuses it.
 
 ## Files
 
 - `docs/index.html`: the schedule page members see
 - `docs/admin.html`: paste-and-check page for the committee
 - `docs/schedule.txt`: the schedule data
-- `docs/schedule.js`: reads the schedule text (shared by both pages)
+- `docs/schedule.js`: reads and checks the schedule text (shared by the pages and the publish API)
+- `api/schedule.js`: publishes a new schedule from `/admin` by committing `docs/schedule.txt`
 - `api/votes.js`: stores and returns votes (Vercel function, Supabase)
 - `supabase/votes.sql`: creates the votes table
 

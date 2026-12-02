@@ -14,7 +14,7 @@
 :root {
   --court: #1f5c4a; --court-deep: #143d31; --ball: #d7ef3a; --ball-ink: #26300a;
   --bg: #f3f6f2; --surface: #ffffff; --line: #dbe4dd; --fg: #15231d; --muted: #5d6f66;
-  --free: #2f8f6c; --free-soft: #dff1e8; --warn: #8a5a00; --warn-soft: #fff3d6;
+  --free: #2f8f6c; --free-soft: #dff1e8; --warn: #8a5a00; --warn-soft: #fff3d6; --danger: #b3261e;
   --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
   --f-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --r: 14px;
@@ -23,7 +23,7 @@
   :root {
     --court: #1c4d3f; --court-deep: #10261f;
     --bg: #0d1613; --surface: #15211c; --line: #24342d; --fg: #e6efe9; --muted: #92a69b;
-    --free: #55c49a; --free-soft: #173a2e; --warn: #f0c060; --warn-soft: #3a2e12;
+    --free: #55c49a; --free-soft: #173a2e; --warn: #f0c060; --warn-soft: #3a2e12; --danger: #ff8a80;
     color-scheme: dark;
   }
 }
@@ -68,6 +68,27 @@ textarea:focus-visible { outline: 2px solid var(--free); outline-offset: 1px; }
 .btn:focus-visible { outline: 2px solid var(--free); outline-offset: 2px; }
 ol.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
 code { font-size: 13px; background: var(--free-soft); padding: 1px 5px; border-radius: 5px; }
+.warnings .fix { margin-top: 8px; }
+.notes { color: var(--muted); font-size: 13px; margin: 0; padding-left: 18px; }
+.days .dname { color: var(--muted); font-size: 12px; display: block; }
+.publish { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.publish label { font-size: 13px; font-weight: 600; }
+.pin-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.pin-row input {
+  flex: 1 1 160px; min-width: 0; font: inherit; font-size: 16px; padding: 10px 12px; letter-spacing: .1em;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg);
+}
+.pin-row input:focus-visible { outline: 2px solid var(--free); outline-offset: 1px; }
+.pin-row .btn { flex: 0 0 auto; }
+.remember { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); font-weight: 400 !important; }
+.btn:disabled { opacity: .55; cursor: default; }
+.status { margin: 0; font-size: 14px; }
+.status.ok { color: var(--free); font-weight: 600; }
+.status.bad { color: var(--danger); }
+.status a { color: inherit; }
+details.alt { color: var(--muted); font-size: 14px; }
+details.alt summary { cursor: pointer; font-weight: 600; color: var(--fg); padding: 4px 0; }
+details.alt[open] summary { margin-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -84,7 +105,7 @@ code { font-size: 13px; background: var(--free-soft); padding: 1px 5px; border-r
   <div class="wrap">
     <section>
       <h2><span class="n">1</span>Paste the schedule</h2>
-      <p class="hint">One day line like <code>SENIN, 16 NOVEMBER 2026</code>, then the free hours under it like <code>06:00 - 07:00</code>. Hours not listed show as booked.</p>
+      <p class="hint">A date line like <code>30 November 2026</code> or <code>30/11/2026</code>, then the free hours under it like <code>06:00 - 07:00</code>. The day name is filled in from the date. Hours not listed show as booked.</p>
       <label for="draft" class="hint">Schedule text (starts with the one that's live now)</label>
       <textarea id="draft" spellcheck="false" placeholder="SENIN, 16 NOVEMBER 2026&#10;06:00 - 07:00&#10;07:00 - 08:00"></textarea>
     </section>
@@ -99,16 +120,28 @@ code { font-size: 13px; background: var(--free-soft); padding: 1px 5px; border-r
     </section>
 
     <section>
-      <h2><span class="n">3</span>Publish</h2>
-      <ol class="steps">
-        <li>Tap <b>Copy text</b> above.</li>
-        <li>Open <b>schedule.txt on GitHub</b> (you need to be signed in).</li>
-        <li>Select everything in the editor, paste, then tap <b>Commit changes</b>.</li>
-        <li>Vercel updates the site in about a minute.</li>
-      </ol>
-      <div class="actions">
-        <a class="btn primary" href="https://github.com/kevinsusanto97/tenniscourtschedule/edit/main/docs/schedule.txt" target="_blank" rel="noopener">Open schedule.txt on GitHub</a>
-      </div>
+      <h2><span class="n">3</span>Save &amp; publish</h2>
+      <form class="publish" id="publish-form" novalidate>
+        <label for="pin">Committee PIN</label>
+        <div class="pin-row">
+          <input id="pin" name="pin" type="password" autocomplete="current-password" placeholder="Enter PIN">
+          <button class="btn primary" type="submit" id="publish">Save &amp; publish</button>
+        </div>
+        <label class="remember"><input type="checkbox" id="remember" checked> Remember PIN on this device</label>
+        <p class="status" id="status" role="status" aria-live="polite">Everyone sees the new schedule about a minute after you publish.</p>
+      </form>
+
+      <details class="alt">
+        <summary>Or publish through GitHub</summary>
+        <ol class="steps">
+          <li>Tap <b>Copy text</b> above.</li>
+          <li>Open <b>schedule.txt on GitHub</b> (you need to be signed in).</li>
+          <li>Select everything in the editor, paste, then tap <b>Commit changes</b>.</li>
+        </ol>
+        <div class="actions" style="margin-top:10px">
+          <a class="btn" href="https://github.com/kevinsusanto97/tenniscourtschedule/edit/main/docs/schedule.txt" target="_blank" rel="noopener">Open schedule.txt on GitHub</a>
+        </div>
+      </details>
     </section>
   </div>
 </main>
@@ -139,20 +172,78 @@ code { font-size: 13px; background: var(--free-soft); padding: 1px 5px; border-r
       html += '<div class="total">' + days.length + " days · " + hours + " free hours · " +
         a.getDate() + " " + MONTH_NAMES[a.getMonth()] + " – " + b.getDate() + " " + MONTH_NAMES[b.getMonth()] + " " + b.getFullYear() + "</div>";
     }
-    if (r.warnings.length) {
-      html += '<div class="warnings">Fix before publishing:<ul>' + r.warnings.map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("") + "</ul></div>";
+    var blocking = r.issues.filter(function (x) { return x.kind !== "note"; });
+    var dayFixes = r.issues.filter(function (x) { return x.kind === "dayname"; });
+    var notes = r.issues.filter(function (x) { return x.kind === "note"; }).map(function (x) { return x.msg; });
+    var filled = days.filter(function (d) { return !d.typedDay; }).length;
+    if (filled) notes.unshift("Day names filled in from the dates for " + filled + (filled === 1 ? " day." : " days."));
+    if (blocking.length) {
+      html += '<div class="warnings">Fix before publishing:<ul>' + blocking.map(function (w) { return "<li>" + esc(w.msg) + "</li>"; }).join("") + "</ul>" +
+        (dayFixes.length ? '<button class="btn fix" type="button" id="fix-days">Use the date\'s weekday</button>' : "") + "</div>";
     }
+    if (notes.length) html += '<ul class="notes">' + notes.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + "</ul>";
     if (days.length) {
       html += '<ul class="days">' + days.map(function (d) {
         return "<li><div><b>" + DAY_NAMES[d.date.getDay()].slice(0, 3) + " " + d.date.getDate() + "</b><small>" + d.slots.length + (d.slots.length === 1 ? " hr" : " hrs") + "</small></div><span>" +
+          '<span class="dname">' + DAY_NAMES[d.date.getDay()] + ", " + d.date.getDate() + " " + MONTH_NAMES[d.date.getMonth()] + " " + d.date.getFullYear() + "</span>" +
           (d.slots.length ? ranges(d.slots) : "Fully booked") + "</span></li>";
       }).join("") + "</ul>";
     }
     box.innerHTML = html;
+    var fx = document.getElementById("fix-days");
+    if (fx) fx.onclick = function () { ta.value = normalizeSchedule(ta.value); check(); ta.focus(); };
+    canPublish = days.length > 0 && !blocking.length;
+    updatePublishButton();
     try { localStorage.setItem("scheduleDraft", ta.value); } catch (e) {}
   }
 
   ta.addEventListener("input", check);
+
+  // Save & publish
+  var form = document.getElementById("publish-form"), pinIn = document.getElementById("pin"),
+      remember = document.getElementById("remember"), pubBtn = document.getElementById("publish"),
+      status = document.getElementById("status");
+  var canPublish = false, publishReady = true, busy = false;
+  try { pinIn.value = localStorage.getItem("adminPin") || ""; } catch (e) {}
+  function setStatus(msg, cls) { status.className = "status" + (cls ? " " + cls : ""); status.innerHTML = msg; }
+  function updatePublishButton() { pubBtn.disabled = busy || !canPublish || !publishReady; }
+
+  fetch("/api/schedule", { cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : { publish: false }; })
+    .then(function (j) {
+      if (!j.publish) { publishReady = false; pinIn.disabled = true; setStatus("Publishing from this page isn't set up yet. Use GitHub below for now.", "bad"); document.querySelector("details.alt").open = true; }
+      updatePublishButton();
+    }, function () {});
+
+  function waitUntilLive(text, tries) {
+    fetch("schedule.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (live) {
+      if (live.trim() === text.trim()) { setStatus('Live now. <a href="./">View the schedule</a>', "ok"); return; }
+      if (tries > 0) setTimeout(function () { waitUntilLive(text, tries - 1); }, 5000);
+      else setStatus('Published. The site is still updating; check again in a minute. <a href="./">View the schedule</a>', "ok");
+    }, function () { if (tries > 0) setTimeout(function () { waitUntilLive(text, tries - 1); }, 5000); });
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (pubBtn.disabled) return;
+    var pin = pinIn.value.trim();
+    if (!pin) { setStatus("Enter the committee PIN.", "bad"); pinIn.focus(); return; }
+    busy = true; updatePublishButton(); pubBtn.textContent = "Publishing…"; setStatus("Saving the schedule…");
+    fetch("/api/schedule", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: ta.value, pin: pin }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || "Couldn't publish. Try again."); return j; }); },
+            function () { throw new Error("No connection. Check your internet and try again."); })
+      .then(function (j) {
+        try { if (remember.checked) localStorage.setItem("adminPin", pin); else localStorage.removeItem("adminPin"); } catch (e) {}
+        if (j.text) { ta.value = j.text; check(); }
+        if (j.unchanged) { setStatus('Nothing changed: this schedule is already live. <a href="./">View the schedule</a>', "ok"); return; }
+        setStatus("Published. Updating the site, usually about a minute…", "ok");
+        waitUntilLive(j.text, 30);
+      }, function (err) {
+        setStatus(err.message.replace(/[<>&]/g, ""), "bad");
+        if (/PIN/.test(err.message)) { try { localStorage.removeItem("adminPin"); } catch (e) {} pinIn.select(); }
+      })
+      .then(function () { busy = false; pubBtn.textContent = "Save & publish"; updatePublishButton(); });
+  });
 
   document.getElementById("copy").addEventListener("click", function () {
     var btn = this;
