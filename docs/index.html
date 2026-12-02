@@ -244,7 +244,25 @@ table.grid td.f { background: var(--free); }
 table.grid td.f.p { background: var(--past); }
 table.grid tr.sel th.rowh { color: var(--free); }
 
-footer { color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 14px; }
+footer { color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 14px; }
+footer p { margin: 0; }
+.admin-cta {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px;
+}
+.admin-cta b { display: block; color: var(--fg); font-size: 14px; }
+.admin-cta span { font-size: 13px; }
+.cta {
+  appearance: none; font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 99px;
+  background: var(--court); color: #fff; min-height: 40px;
+}
+.cta:focus-visible { outline: 2px solid var(--ball); outline-offset: 2px; }
+.cta svg { width: 15px; height: 15px; flex: none; }
+.stale { background: var(--ball); color: var(--ball-ink); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.stale b { font-family: var(--f-display); font-size: 21px; line-height: 1.1; display: block; }
+.stale p { margin: 2px 0 0; font-size: 14px; }
+.stale .cta { background: var(--court-deep); }
 
 /* Small phones (iPhone SE, older Android) */
 @media (max-width: 360px) {
@@ -279,7 +297,7 @@ footer { color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--lin
   .toast { left: auto; right: max(24px, env(safe-area-inset-right, 0px)); max-width: 420px; }
 }
 @media (hover: hover) {
-  .book:hover { filter: brightness(1.12); }
+  .book:hover, .cta:hover { filter: brightness(1.12); }
   .vote:hover, .vrow:hover { border-color: var(--free); background: var(--free-soft); }
   .day:not([aria-selected="true"]):hover { background: rgba(255,255,255,.13); }
   table.grid tr:hover th.rowh { color: var(--free); }
@@ -323,7 +341,13 @@ footer { color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--lin
       </section>
     </aside>
 
-    <footer>Hours not shown are already booked. Votes only show interest; use Reserve to book with the committee. The schedule can change at any time, so check with the club committee before you come.</footer>
+    <footer>
+      <div class="admin-cta">
+        <div><b>Committee</b><span>Got a new schedule from the court? Paste it in and publish it for everyone.</span></div>
+        <a class="cta" href="/admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Update schedule</a>
+      </div>
+      <p>Hours not shown are already booked. Votes only show interest; use Reserve to book with the committee. The schedule can change at any time, so check with the club committee before you come.</p>
+    </footer>
   </div>
 </main>
 
@@ -559,6 +583,14 @@ function boot(text) {
     var st = dayStatus(d, now);
     var remaining = d.slots.filter(function (s) { return !isPast(d, s, now); });
     var wrap = el("div"); wrap.style.cssText = "display:flex;flex-direction:column;gap:16px";
+
+    var last = days[days.length - 1];
+    if (dayStatus(last, now) === "past") {
+      var stale = el("div", "stale");
+      stale.appendChild(el("div", null, "<b>This schedule has ended</b><p>It ran until " + fmtDate(last.date) + ". New times show here once the committee updates the schedule.</p>"));
+      stale.appendChild(el("a", "cta", "Update schedule")).href = "/admin";
+      wrap.appendChild(stale);
+    }
 
     var sum = el("div", "summary");
     var left = el("div");
